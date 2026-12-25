@@ -1,0 +1,40 @@
+name: Windows build and tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build the add-on
+        shell: cmd
+        run: call build.bat
+      # The D3D12 debug layer, so that the tests fail on a wrong barrier or descriptor.
+      - name: Install the D3D12 debug layer
+        shell: pwsh
+        continue-on-error: true
+        timeout-minutes: 10
+        run: Add-WindowsCapability -Online -Name 'Tools.Graphics.DirectX~~~~0.0.1.0'
+      - name: Run the offline tests
+        shell: cmd
+        run: call tests\run.bat
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FrameWarp.addon64
+          path: build/FrameWarp.addon64
+          if-no-files-found: error
