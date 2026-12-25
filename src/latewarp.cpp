@@ -10,12 +10,15 @@ namespace {
 constexpr unsigned long long kAppId = 231313132ull;
 constexpr NVSDK_NGX_Feature kLatewarpFeature = NVSDK_NGX_Feature_Reserved15;  // 15
 
-void setSubrect(NVSDK_NGX_Parameter* p, const char* key, uint32_t w, uint32_t h) {
-    char name[128];
-    snprintf(name, sizeof(name), "%s.Subrect.Base.X", key); p->Set(name, 0u);
-    snprintf(name, sizeof(name), "%s.Subrect.Base.Y", key); p->Set(name, 0u);
-    snprintf(name, sizeof(name), "%s.Subrect.Width", key);  p->Set(name, w);
-    snprintf(name, sizeof(name), "%s.Subrect.Height", key); p->Set(name, h);
+// The names are put together by the compiler, not at every warp.
+struct SubrectNames { const char *x, *y, *width, *height; };
+#define SUBRECT(key) SubrectNames{key ".Subrect.Base.X", key ".Subrect.Base.Y", key ".Subrect.Width", key ".Subrect.Height"}
+
+void setSubrect(NVSDK_NGX_Parameter* p, const SubrectNames& names, uint32_t w, uint32_t h) {
+    p->Set(names.x, 0u);
+    p->Set(names.y, 0u);
+    p->Set(names.width, w);
+    p->Set(names.height, h);
 }
 }  // namespace
 
@@ -106,12 +109,12 @@ bool Latewarp::evaluate(ID3D12GraphicsCommandList* list, const WarpInputs& in) {
     p->Set("MotionVectors", static_cast<ID3D12Resource*>(nullptr));
     p->Set("Latewarp.NoWarpMask", in.noWarpMask);
     p->Set("Output", in.output);
-    setSubrect(p, "Latewarp.HudlessColor", in.width, in.height);
-    setSubrect(p, "Latewarp.Depth", in.depthWidth ? in.depthWidth : in.width, in.depthHeight ? in.depthHeight : in.height);
-    setSubrect(p, "Latewarp.Output", in.width, in.height);
-    setSubrect(p, "Latewarp.Backbuffer", in.width, in.height);
-    setSubrect(p, "Latewarp.UIColorAlpha", in.width, in.height);
-    setSubrect(p, "Latewarp.NoWarpMask", in.noWarpMask ? in.maskWidth : 0, in.noWarpMask ? in.maskHeight : 0);
+    setSubrect(p, SUBRECT("Latewarp.HudlessColor"), in.width, in.height);
+    setSubrect(p, SUBRECT("Latewarp.Depth"), in.depthWidth ? in.depthWidth : in.width, in.depthHeight ? in.depthHeight : in.height);
+    setSubrect(p, SUBRECT("Latewarp.Output"), in.width, in.height);
+    setSubrect(p, SUBRECT("Latewarp.Backbuffer"), in.width, in.height);
+    setSubrect(p, SUBRECT("Latewarp.UIColorAlpha"), in.width, in.height);
+    setSubrect(p, SUBRECT("Latewarp.NoWarpMask"), in.noWarpMask ? in.maskWidth : 0, in.noWarpMask ? in.maskHeight : 0);
 
     // The runtime copies 64 bytes from each pointer during the evaluate call.
     p->Set("Latewarp.MatrixBuffer", static_cast<void*>(in.matrixBuffer));

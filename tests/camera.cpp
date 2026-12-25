@@ -17,8 +17,10 @@ static bool test_get_timing(int &value)
 }
 #include "test_addon.cpp"
 #include "hud.h"
+#include "warp_tests.h"
 #include "base_cap_tests.h"
 #include "spaced_2x_tests.h"
+#include "aim_search_tests.h"
 using namespace views;
 static uintptr_t passthrough(uint8_t *,uint8_t *out){return uintptr_t(out);}
 static void *copy_camera(void *frame,void *cam)
@@ -49,6 +51,7 @@ int main(int argc, char **argv)
 	g_started.QuadPart-=g_frequency.QuadPart;
 	cap_tests::run();
 	test_spaced_2x();
+	test_aim_search();
 	test_turn_latency();
 	if (argc == 2 && strcmp(argv[1], "--bench") == 0)
 		cap_tests::bench();
@@ -235,4 +238,8 @@ int main(int argc, char **argv)
 	}
 	puts("PASS late matrix update preserves off-centre anchor");
 	test_hud();
+	test_warp();
+	// (The thread that watches the card is still running: it is not left to see its fence go.)
+	fflush(stdout);
+	TerminateProcess(GetCurrentProcess(), 0);
 }
